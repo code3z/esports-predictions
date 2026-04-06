@@ -1,38 +1,41 @@
 # esports-predictions
 
-A personal experiment in real-time esports win probability modeling for CS2 and Dota 2.
+Live win probability models for CS2 and Dota 2, updated in real time as matches progress.
 
-## What this is
+## Background
 
-I've been interested in esports and prediction markets for a while. This project is an attempt to:
+ESPN has published in-game win probability for NFL and NBA since at least 2016. FiveThirtyEight built similar models for MLB, college football, and soccer. The core idea is straightforward: given the current game state (score, time remaining, possession), what's the probability that each team wins?
 
-- Build a **live win probability model** that updates in real time as matches progress
-- Train a simple ML model on in-game state (round scores, gold advantage, economy) to predict match outcomes
-- Measure how predictable professional esports matches actually are
-- Compare model probabilities against public prediction market prices
-- Make it all publicly accessible so others can use it too
+Esports doesn't have this yet — at least not publicly. This project is an attempt to build it for CS2 and Dota 2.
 
-## How it works
+A secondary question: do prediction markets (which run live throughout matches) already price in the current game state, or does their pricing lag behind what the in-game data implies? Measuring that gap is one of the things this project plans to track.
 
-### Data sources
-- **GRID Open Access** — official real-time match data for CS2 and Dota 2 (same feed used by tournament broadcasters)
-- Historical match data for model training
+## Planned architecture
+
+### Data
+
+Real-time match state via the GRID Open Access API — round scores, economy, player stats for CS2; gold/XP advantage per minute for Dota 2. Historical completed match data from the same source for model training.
 
 ### CS2 model
-Uses live round scores and economy state to compute win probability for the current map and series. A 12-3 scoreline on a map is very different from a 12-12 scoreline — the model captures this.
+
+A gradient-boosted classifier trained on map-level state at each round boundary. Planned features:
+
+- Round score (T-side / CT-side)
+- Half indicator (sides swap at round 16, and T/CT win rates differ significantly by map)
+- Economy state: total cash, rifle vs eco indicator
+- Map name (inferno, mirage, etc.)
+- Series context: current map count in a BO3/BO5
+
+Output: P(team wins current map), converted to series-level probability using the current series score.
 
 ### Dota 2 model
-Uses real-time gold/XP advantage per minute to estimate win probability. Gold advantage is a well-studied predictor of match outcome in Dota 2.
+
+Net gold advantage per minute is a well-studied predictor of match outcome. Planned approach: logistic regression on gold/XP advantage at each minute, calibrated against historical outcomes. The model will stay conservative early (high variance before ~15 min) and sharpen as the game develops.
 
 ### Output
-- Live win probability for ongoing matches
-- Historical accuracy of the model vs actual outcomes
-- (Eventually) a public web dashboard
+
+A public web dashboard showing live win probabilities for ongoing matches, historical accuracy metrics, and retrospective probability graphs for completed matches.
 
 ## Status
 
-Early experiment. Currently building data pipeline and training initial models.
-
-## Why
-
-Mostly curiosity. I want to understand how much information in-game state contains about final outcomes, and whether public prediction markets price that information efficiently.
+Outline / early planning stage. Data pipeline not yet built.
